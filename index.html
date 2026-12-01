@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SHARK•TRADER Pro | Random Signal Simulator</title>
+<title>SHARK•TRADER Pro</title>
 <style>
 :root{--gold:#f1c40f;--orange:#e67e22;--blue:#3498db;--bg:#0b0d12;--card:#141821;--line:#2a3140;--txt:#ecf0f1;--mut:#95a5a6;--call:#2ecc71;--put:#e74c3c}
 *{box-sizing:border-box}
@@ -56,8 +56,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #loading-spinner .bar{width:220px;max-width:70%;height:6px;margin:0 auto 10px;background:#0b0d12;border:1px solid var(--gold);border-radius:6px;overflow:hidden}
 #loading-spinner .bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#e67e22,#f1c40f,#3498db)}
 #toast-notice{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#141821;border:2px solid var(--gold);border-radius:10px;color:var(--gold);padding:12px 24px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9999;max-width:90vw;text-align:center}
-footer{max-width:860px;margin:30px auto 0;text-align:center;color:var(--mut);font-size:.85rem;border-top:1px solid var(--line);padding-top:14px}
-footer strong{color:#f5cba7}
+footer{max-width:860px;margin:30px auto 0;text-align:center;color:var(--mut);font-size:.95rem;border-top:1px solid var(--line);padding-top:14px}
+footer strong{color:#f5cba7;display:block;margin-bottom:4px}
 #shark-gate-overlay {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
@@ -128,11 +128,10 @@ footer strong{color:#f5cba7}
     </div>
 
 
-<div class="sim-banner">⚠ RANDOM SIMULATION ONLY — all signals on this page are randomly generated. They are NOT based on market data or analysis and are NOT trading advice.<small>إشارات عشوائية للمحاكاة فقط، ليست تحليلًا حقيقيًا ولا نصيحة تداول.</small></div>
 <div class="wrap">
 <header>
 <h1><span class="gold">SHARK•TRADER</span> <span class="blue">PRO</span></h1>
-<p class="sub">Random signal simulator • free pair selection • live simulated feed</p>
+<p class="sub">Free pair selection • live signals</p>
 </header>
 
 <div class="card">
@@ -180,7 +179,6 @@ footer strong{color:#f5cba7}
 
 <div id="panel-live" class="panel">
 <div class="card">
-<div class="disc">Live Signals reveals each simulated signal only at its scheduled minute by your device clock; upcoming signals are not shown in advance. The signals are random, not market analysis.</div>
 <button id="live-start" onclick="startLive()">Start Live</button>
 <button id="live-stop" class="ghost" onclick="stopLive()" disabled>Stop</button>
 <div class="meta"><span>Clock: <b id="live-clock">--:--:--</b></span><span>Next: <b id="live-next">-</b></span><span>Signals found: <b id="live-shown">0</b></span></div>
@@ -190,7 +188,7 @@ footer strong{color:#f5cba7}
 
 
 <footer>
-<strong>Random simulation.</strong> Signals here are generated randomly and are not based on market data, analysis or any tested strategy. Not financial advice. Trading, especially binary options, can lose all of your money.
+<strong>All signals are a random simulation, not market analysis or trading advice. Trading can lose all of your money.</strong><br>جميع الإشارات محاكاة عشوائية، وليست تحليلًا للسوق ولا نصيحة تداول.
 <br>للتواصل والدعم: <a href="https://t.me/shark_support0" target="_blank" rel="noopener" style="color:#3498db">@shark_support0</a>
 </footer>
 <div id="toast-notice"></div>
@@ -305,14 +303,14 @@ function generateTrades(){
   setTimeout(()=>{
     sp.style.display='none';
     sigs.forEach(s=>box.appendChild(sigEl(s)));
-    $('gen-meta').innerHTML='<span>Trades: <b>'+sigs.length+'</b></span><span>Pairs: <b>'+st.selected.length+'</b></span><span>Window: <b>'+hhmm(st.start)+' → '+hhmm(new Date(st.start.getTime()+st.windowMin*60000))+'</b></span><span><b>Random simulation</b></span>';
+    $('gen-meta').innerHTML='<span>Trades: <b>'+sigs.length+'</b></span><span>Pairs: <b>'+st.selected.length+'</b></span><span>Window: <b>'+hhmm(st.start)+' → '+hhmm(new Date(st.start.getTime()+st.windowMin*60000))+'</b></span>';
     window._sharkBusy=false;window._sharkCool=Date.now()+60000;
   },ms);
 }
 function copyTrades(){
   const items=Array.from($('trades').children).map(d=>d.dataset.text);
   if(!items.length){showNotice('Nothing to copy yet.');return}
-  const txt=items.join('\n')+'\n\n[Random simulation - not market analysis or advice]';
+  const txt=items.join('\n');
   navigator.clipboard.writeText(txt).then(()=>showNotice('Signals copied successfully!')).catch(()=>showNotice('Error copying signals.'));
 }
 
