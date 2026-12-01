@@ -30,11 +30,13 @@ button{margin:6px 6px 0 0;padding:11px 22px;font-size:1rem;color:#fff;background
 button:hover{filter:brightness(1.15)}
 button.ghost{background:transparent;border:2px solid var(--line);box-shadow:none;color:var(--txt)}
 button:disabled{opacity:.5;cursor:not-allowed}
-#currency-list{display:flex;flex-wrap:wrap;gap:8px}
-.chip{padding:8px 14px;background:#0b0d12;border:2px solid var(--gold);border-radius:10px;color:var(--gold);cursor:pointer;font-size:.92rem;transition:.2s;user-select:none}
-.chip:hover{background:rgba(241,196,15,.15)}
-.chip.selected{background:var(--gold);color:#111;font-weight:700}
-.chip .x{margin-left:8px;opacity:.7}
+.pair-dd{position:relative;display:inline-block}
+#pair-dd-btn{margin:0}
+#pair-dd-panel{display:none;position:absolute;z-index:60;top:calc(100% + 6px);left:0;width:min(320px,82vw);background:var(--card);border:2px solid var(--gold);border-radius:12px;padding:10px;box-shadow:0 10px 26px rgba(0,0,0,.65);max-height:320px;overflow-y:auto;text-align:left}
+#pair-dd-panel.open{display:block}
+#pair-list label{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;font-size:.95rem}
+#pair-list label:last-child{border-bottom:none}
+#pair-list input{width:auto;transform:scale(1.25);accent-color:var(--gold);margin:0}
 .hint{color:var(--mut);font-size:.85rem;margin-top:8px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .tools button{padding:6px 12px;font-size:.85rem;margin:0}
@@ -136,17 +138,17 @@ footer strong{color:#f5cba7;display:block;margin-bottom:4px}
 
 <div class="card">
 <h3>1 · Pairs</h3>
-<div id="currency-list"></div>
-<div class="tools">
-<button class="ghost" onclick="selectAll()">Select all</button>
-<button class="ghost" onclick="clearAll()">Clear</button>
-<span class="hint" id="sel-count" style="align-self:center"></span>
+<div class="pair-dd">
+<button type="button" class="ghost" id="pair-dd-btn" onclick="togglePairDD()">Pairs ▾</button>
+<div id="pair-dd-panel">
+<div class="tools" style="margin:0 0 6px">
+<button type="button" class="ghost" onclick="selectAll()">Select all</button>
+<button type="button" class="ghost" onclick="clearAll()">Clear</button>
 </div>
-<div class="row" style="margin-top:12px">
-<div class="field"><label>Add your own pair</label><input id="custom-pair" placeholder="e.g. EUR/USD (OTC)" maxlength="30"></div>
-<button onclick="addCustomPair()" style="margin-bottom:0">Add pair</button>
+<div id="pair-list"></div>
 </div>
-<div id="suggest-box"></div>
+</div>
+<span class="hint" id="sel-count"></span>
 </div>
 
 <div class="card">
@@ -196,8 +198,6 @@ footer strong{color:#f5cba7;display:block;margin-bottom:4px}
 <script>
 const BASE_PAIRS=["CAD/CHF (OTC)","CAD/JPY (OTC)","CHF/JPY (OTC)","USD/BDT (OTC)","USD/BRL (OTC)","USD/COP (OTC)","USD/DZD (OTC)","USD/EGP (OTC)",
 "USD/INR (OTC)","USD/PKR (OTC)","USD/TRY (OTC)","USD/MXN (OTC)","USD/ARS (OTC)","USD/IDR (OTC)","USD/NGN (OTC)","USD/PHP (OTC)"];
-/* Similar-pair suggestions are intentionally empty until John approves a list. */
-const SUGGESTED_PAIRS=[];
 const pairs=BASE_PAIRS.slice();
 const selectedPairs=new Set();
 const $=id=>document.getElementById(id);
@@ -206,31 +206,25 @@ function showNotice(m){const t=$('toast-notice');t.textContent=m;t.style.opacity
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function renderPairs(){
-  const el=$('currency-list');el.innerHTML='';
+  const list=$('pair-list');list.innerHTML='';
   pairs.forEach(p=>{
-    const d=document.createElement('div');d.className='chip'+(selectedPairs.has(p)?' selected':'');
-    d.textContent=p;
-    d.onclick=()=>{selectedPairs.has(p)?selectedPairs.delete(p):selectedPairs.add(p);renderPairs()};
-    if(!BASE_PAIRS.includes(p)){const x=document.createElement('span');x.className='x';x.textContent='✕';x.onclick=e=>{e.stopPropagation();pairs.splice(pairs.indexOf(p),1);selectedPairs.delete(p);renderPairs()};d.appendChild(x)}
-    el.appendChild(d);
+    const lab=document.createElement('label');
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=selectedPairs.has(p);
+    cb.onchange=()=>{if(cb.checked)selectedPairs.add(p);else selectedPairs.delete(p);updateSelCount()};
+    lab.appendChild(cb);lab.appendChild(document.createTextNode(p));
+    list.appendChild(lab);
   });
-  $('sel-count').textContent=selectedPairs.size+' selected';
-  renderSuggestions();
+  updateSelCount();
 }
-function renderSuggestions(){
-  const box=$('suggest-box');const list=SUGGESTED_PAIRS.filter(p=>!pairs.includes(p));
-  if(!list.length){box.innerHTML='';return}
-  box.innerHTML='<div class="hint" style="margin-top:12px">Suggested similar pairs (tap to add):</div><div id="sg" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"></div>';
-  list.forEach(p=>{const d=document.createElement('div');d.className='chip';d.textContent='+ '+p;d.onclick=()=>{pairs.push(p);selectedPairs.add(p);renderPairs()};$('sg').appendChild(d)});
+function updateSelCount(){
+  const n=selectedPairs.size;
+  $('sel-count').textContent=n+' selected';
+  $('pair-dd-btn').textContent='Pairs ('+n+'/'+pairs.length+') ▾';
 }
+function togglePairDD(){$('pair-dd-panel').classList.toggle('open')}
 function selectAll(){pairs.forEach(p=>selectedPairs.add(p));renderPairs()}
 function clearAll(){selectedPairs.clear();renderPairs()}
-function addCustomPair(){
-  let v=$('custom-pair').value.trim().toUpperCase().replace(/\s+/g,' ');
-  if(!/^[A-Z]{3}\/[A-Z]{3}( \(OTC\))?$/.test(v)){showNotice('Use the format AAA/BBB or AAA/BBB (OTC)');return}
-  if(pairs.includes(v)){showNotice('Pair already in the list');return}
-  pairs.push(v);selectedPairs.add(v);$('custom-pair').value='';renderPairs();
-}
+document.addEventListener('click',e=>{const p=$('pair-dd-panel');if(p&&p.classList.contains('open')&&!e.target.closest('.pair-dd'))p.classList.remove('open')});
 
 /* ---------- signal generation ---------- */
 const hhmm=d=>d.toTimeString().slice(0,5);
