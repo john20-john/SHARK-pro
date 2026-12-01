@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHARK•TRADER Pro | Random Signal Simulator</title>
+<style>
+:root{--gold:#f1c40f;--orange:#e67e22;--blue:#3498db;--bg:#0b0d12;--card:#141821;--line:#2a3140;--txt:#ecf0f1;--mut:#95a5a6;--call:#2ecc71;--put:#e74c3c}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:radial-gradient(ellipse at top,#1b2130,#07080c 70%);color:var(--txt);min-height:100vh;padding:0 16px 90px}
+.sim-banner{position:sticky;top:0;z-index:50;margin:0 -16px 18px;padding:10px 14px;background:linear-gradient(90deg,#7d1f1f,#a8571a);color:#fff;text-align:center;font-weight:700;font-size:.95rem;border-bottom:2px solid var(--gold)}
+.sim-banner small{display:block;font-weight:400;opacity:.9;margin-top:2px}
+header{text-align:center;margin-bottom:14px}
+h1{font-size:clamp(1.5rem,6vw,2.4rem);margin:6px 0;text-shadow:0 0 15px #f39c12,0 0 30px #3498db}
+h1 .gold{color:var(--gold)} h1 .blue{color:var(--blue)}
+.sub{color:var(--mut);margin:0}
+.wrap{max-width:860px;margin:0 auto}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.tab{padding:10px 20px;border-radius:30px;border:2px solid var(--line);background:var(--card);color:var(--txt);cursor:pointer;font-weight:600;box-shadow:none;margin:0}
+.tab.active{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px rgba(241,196,15,.4)}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h3{margin:0 0 12px;color:var(--gold);font-size:1.05rem}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px;text-align:left;flex:1;min-width:150px}
+.field label{font-size:.8rem;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+input,select{background:#0b0d12;color:var(--gold);border:2px solid var(--line);border-radius:10px;padding:10px;font-size:1rem;font-family:inherit;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--gold)}
+button{margin:6px 6px 0 0;padding:11px 22px;font-size:1rem;color:#fff;background:linear-gradient(135deg,#e67e22,#d35400);border:none;border-radius:10px;cursor:pointer;box-shadow:0 0 12px rgba(230,126,34,.6);transition:.2s}
+button:hover{filter:brightness(1.15)}
+button.ghost{background:transparent;border:2px solid var(--line);box-shadow:none;color:var(--txt)}
+button:disabled{opacity:.5;cursor:not-allowed}
+#currency-list{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;background:#0b0d12;border:2px solid var(--gold);border-radius:10px;color:var(--gold);cursor:pointer;font-size:.92rem;transition:.2s;user-select:none}
+.chip:hover{background:rgba(241,196,15,.15)}
+.chip.selected{background:var(--gold);color:#111;font-weight:700}
+.chip .x{margin-left:8px;opacity:.7}
+.hint{color:var(--mut);font-size:.85rem;margin-top:8px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tools button{padding:6px 12px;font-size:.85rem;margin:0}
+.sig{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0b0d12;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:10px;padding:10px 14px;margin:8px 0;animation:in .4s}
+.sig.CALL{border-left-color:var(--call)}.sig.PUT{border-left-color:var(--put)}
+.sig .t{color:var(--mut);font-variant-numeric:tabular-nums}
+.sig .d{font-weight:800}.sig.CALL .d{color:var(--call)}.sig.PUT .d{color:var(--put)}
+.sig.win{background:rgba(46,204,113,.08)}.sig.loss{background:rgba(231,76,60,.08)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.meta{display:flex;flex-wrap:wrap;gap:16px;color:var(--mut);font-size:.9rem;margin:8px 0}
+.meta b{color:var(--txt)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.stat div{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stat div b{display:block;font-size:1.3rem;color:var(--gold)}
+.disc{border:2px dashed var(--orange);border-radius:10px;padding:10px;color:#f5cba7;font-size:.88rem;margin:10px 0;background:rgba(230,126,34,.08)}
+.live-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--put);margin-right:6px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#loading-spinner{display:none;margin:20px auto;text-align:center}
+#loading-spinner .bar{width:220px;max-width:70%;height:6px;margin:0 auto 10px;background:#0b0d12;border:1px solid var(--gold);border-radius:6px;overflow:hidden}
+#loading-spinner .bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#e67e22,#f1c40f,#3498db)}
+#toast-notice{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#141821;border:2px solid var(--gold);border-radius:10px;color:var(--gold);padding:12px 24px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9999;max-width:90vw;text-align:center}
+footer{max-width:860px;margin:30px auto 0;text-align:center;color:var(--mut);font-size:.85rem;border-top:1px solid var(--line);padding-top:14px}
+footer strong{color:#f5cba7}
+#shark-gate-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle, #000000, #1a1a1a, #333333);
+            z-index: 10000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        #shark-gate-overlay .gate-box {
+            margin: 30px auto;
+            padding: 25px;
+            background: #1a1a1a;
+            border: 2px solid #f1c40f;
+            border-radius: 10px;
+            box-shadow: 0 0 10px #f1c40f;
+            width: 340px;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        #shark-gate-overlay .gate-box input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 1rem;
+            text-align: center;
+            color: #f1c40f;
+            background: #000000;
+            border: 2px solid #f1c40f;
+            border-radius: 10px;
+            outline: none;
+        }
+        #shark-gate-overlay .gate-box input:focus { box-shadow: 0 0 15px #f1c40f; }
+        #shark-gate-overlay .error {
+            color: #e74c3c;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            min-height: 1.2em;
+        }
+        #shark-gate-overlay .notice {
+            font-size: 0.95rem;
+            color: #95a5a6;
+            margin-top: 25px;
+        }
+        #shark-gate-overlay .support {
+            font-size: 1rem;
+            color: #bdc3c7;
+            margin-top: 10px;
+        }
+        #shark-gate-overlay .support a { color: #3498db; }
+
+</style>
+</head>
+<body>
+<div id="shark-gate-overlay" dir="rtl">
+        <h1>
+            <span class="gold">SHARK•TRADER</span>
+            <span class="blue">FUTURE SIGNAL GENERATOR</span>
+        </h1>
+        <p>أدخل كود التفعيل للدخول</p>
+        <div class="gate-box">
+            <div class="error" id="sg-error"></div>
+            <input type="text" id="sg-key" placeholder="الكود" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+            <button type="button" id="sg-btn">دخول</button>
+        </div>
+        <p class="notice"></p>
+        <p class="support">للتواصل والدعم: <a href="https://t.me/shark_support0" target="_blank" rel="noopener">@shark_support0</a></p>
+    </div>
+
+
+<div class="sim-banner">⚠ RANDOM SIMULATION ONLY — all signals on this page are randomly generated. They are NOT based on market data or analysis and are NOT trading advice.<small>إشارات عشوائية للمحاكاة فقط، ليست تحليلًا حقيقيًا ولا نصيحة تداول.</small></div>
+<div class="wrap">
+<header>
+<h1><span class="gold">SHARK•TRADER</span> <span class="blue">PRO</span></h1>
+<p class="sub">Random signal simulator • free pair selection • live simulated feed</p>
+</header>
+
+<div class="card">
+<h3>1 · Pairs</h3>
+<div id="currency-list"></div>
+<div class="tools">
+<button class="ghost" onclick="selectAll()">Select all</button>
+<button class="ghost" onclick="clearAll()">Clear</button>
+<span class="hint" id="sel-count" style="align-self:center"></span>
+</div>
+<div class="row" style="margin-top:12px">
+<div class="field"><label>Add your own pair</label><input id="custom-pair" placeholder="e.g. EUR/USD (OTC)" maxlength="30"></div>
+<button onclick="addCustomPair()" style="margin-bottom:0">Add pair</button>
+</div>
+<div id="suggest-box"></div>
+</div>
+
+<div class="card">
+<h3>2 · Settings</h3>
+<div class="row">
+<div class="field"><label>Mode</label>
+<select id="mode-select"><option value="shark" selected>SHARK Default</option><option value="dragon">Dragon Beta</option></select></div>
+<div class="field"><label>Start time</label><input type="time" id="start-time"></div>
+<div class="field"><label>Window</label>
+<select id="window-select"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="180">3 hours</option></select></div>
+<div class="field"><label>Approx. number of trades</label>
+<select id="count-select"><option value="auto" selected>Auto (original pace)</option><option value="5">About 5</option><option value="10">About 10</option><option value="15">About 15</option><option value="20">About 20</option><option value="30">About 30</option><option value="50">About 50</option></select></div>
+</div>
+<p class="hint">"About N" is a target, not an exact figure. The real count varies a little around it, like a natural session. Start time empty = now.</p>
+</div>
+
+<div class="tabs">
+<button class="tab active" data-tab="gen">Generator</button>
+<button class="tab" data-tab="live"><span class="live-dot"></span>Live Signals</button>
+<button class="tab" data-tab="sim">Random Simulation</button>
+</div>
+
+<div id="panel-gen" class="panel active">
+<div class="card">
+<button onclick="generateTrades()">Generate Signals</button>
+<div id="loading-spinner"><div class="bar"><b id="loading-bar"></b></div><div class="hint">Generating…</div></div>
+<div class="meta" id="gen-meta"></div>
+<div id="trades"></div>
+<button id="copy-btn" class="ghost" onclick="copyTrades()">Copy Signals</button>
+</div>
+</div>
+
+<div id="panel-live" class="panel">
+<div class="card">
+<div class="disc">Live Signals shows each simulated signal at its scheduled minute by your device clock. The signals are random, not market analysis.</div>
+<button id="live-start" onclick="startLive()">Start Live</button>
+<button id="live-stop" class="ghost" onclick="stopLive()" disabled>Stop</button>
+<div class="meta"><span>Clock: <b id="live-clock">--:--:--</b></span><span>Next: <b id="live-next">-</b></span><span>Shown: <b id="live-shown">0</b> / <b id="live-total">0</b></span></div>
+<div id="live-feed"></div>
+</div>
+</div>
+
+<div id="panel-sim" class="panel">
+<div class="card">
+<div class="disc"><strong>Random simulation.</strong> Each result below is a coin flip generated on your device. It is not a backtest on market data and says nothing about real performance.</div>
+<div class="row">
+<div class="field"><label>Simulated sessions</label><select id="sim-sessions"><option>10</option><option selected>50</option><option>100</option><option>500</option></select></div>
+<div class="field"><label>Payout %</label><input id="sim-payout" type="number" value="85" min="50" max="100"></div>
+<button onclick="runSim()" style="margin-bottom:0">Run random simulation</button>
+</div>
+<div class="stat" id="sim-stats"></div>
+<div id="sim-list"></div>
+</div>
+</div>
+</div>
+
+<footer>
+<strong>Random simulation.</strong> Signals here are generated randomly and are not based on market data, analysis or any tested strategy. Not financial advice. Trading, especially binary options, can lose all of your money.
+<br>للتواصل والدعم: <a href="https://t.me/shark_support0" target="_blank" rel="noopener" style="color:#3498db">@shark_support0</a>
+</footer>
+<div id="toast-notice"></div>
+
+<script>
+const BASE_PAIRS=["CAD/CHF (OTC)","CAD/JPY (OTC)","CHF/JPY (OTC)","USD/BDT (OTC)","USD/BRL (OTC)","USD/COP (OTC)","USD/DZD (OTC)","USD/EGP (OTC)"];
+/* Similar-pair suggestions are intentionally empty until John approves a list. */
+const SUGGESTED_PAIRS=[];
+const pairs=BASE_PAIRS.slice();
+const selectedPairs=new Set();
+const $=id=>document.getElementById(id);
+
+function showNotice(m){const t=$('toast-notice');t.textContent=m;t.style.opacity='1';clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity='0',2500)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function renderPairs(){
+  const el=$('currency-list');el.innerHTML='';
+  pairs.forEach(p=>{
+    const d=document.createElement('div');d.className='chip'+(selectedPairs.has(p)?' selected':'');
+    d.textContent=p;
+    d.onclick=()=>{selectedPairs.has(p)?selectedPairs.delete(p):selectedPairs.add(p);renderPairs()};
+    if(!BASE_PAIRS.includes(p)){const x=document.createElement('span');x.className='x';x.textContent='✕';x.onclick=e=>{e.stopPropagation();pairs.splice(pairs.indexOf(p),1);selectedPairs.delete(p);renderPairs()};d.appendChild(x)}
+    el.appendChild(d);
+  });
+  $('sel-count').textContent=selectedPairs.size+' selected';
+  renderSuggestions();
+}
+function renderSuggestions(){
+  const box=$('suggest-box');const list=SUGGESTED_PAIRS.filter(p=>!pairs.includes(p));
+  if(!list.length){box.innerHTML='';return}
+  box.innerHTML='<div class="hint" style="margin-top:12px">Suggested similar pairs (tap to add):</div><div id="sg" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"></div>';
+  list.forEach(p=>{const d=document.createElement('div');d.className='chip';d.textContent='+ '+p;d.onclick=()=>{pairs.push(p);selectedPairs.add(p);renderPairs()};$('sg').appendChild(d)});
+}
+function selectAll(){pairs.forEach(p=>selectedPairs.add(p));renderPairs()}
+function clearAll(){selectedPairs.clear();renderPairs()}
+function addCustomPair(){
+  let v=$('custom-pair').value.trim().toUpperCase().replace(/\s+/g,' ');
+  if(!/^[A-Z]{3}\/[A-Z]{3}( \(OTC\))?$/.test(v)){showNotice('Use the format AAA/BBB or AAA/BBB (OTC)');return}
+  if(pairs.includes(v)){showNotice('Pair already in the list');return}
+  pairs.push(v);selectedPairs.add(v);$('custom-pair').value='';renderPairs();
+}
+
+/* ---------- signal generation ---------- */
+const hhmm=d=>d.toTimeString().slice(0,5);
+function getStart(){
+  const v=$('start-time').value;const now=new Date();
+  if(!v)return now;
+  const [h,m]=v.split(':').map(Number);const s=new Date(now);s.setHours(h,m,0,0);
+  if(s.getTime()<now.getTime()-60000)s.setDate(s.getDate()+1);
+  return s;
+}
+function buildSignals(start,mode,selected,windowMin,countSel){
+  const end=new Date(start.getTime()+windowMin*60000);const out=[];
+  const pick=()=>selected[Math.floor(Math.random()*selected.length)];
+  if(mode==='dragon'){
+    /* original Dragon logic: random direction, every 5 min */
+    const step=5;
+    let n=Math.floor(windowMin/step);
+    if(countSel!=='auto'){n=Math.max(1,Math.min(Math.round(+countSel*(0.85+Math.random()*0.3)),windowMin))}
+    const gap=windowMin/n;
+    for(let i=1;i<=n;i++){
+      const off=countSel==='auto'?i*step:Math.round(i*gap-Math.random()*Math.min(gap*0.4,2));
+      const t=new Date(start.getTime()+Math.max(1,off)*60000);
+      out.push({pair:pick(),time:t,dir:Math.random()<0.5?'CALL':'PUT'});
+    }
+    return out;
+  }
+  /* original SHARK logic: gap 1-10 min, direction from minute parity */
+  let cur=new Date(start.getTime());
+  const avg=countSel==='auto'?null:windowMin/(+countSel);
+  while(cur<end){
+    out.push({pair:pick(),time:new Date(cur.getTime()),dir:cur.getMinutes()%2===0?'PUT':'CALL'});
+    let gap;
+    if(avg===null)gap=Math.floor(Math.random()*10)+1;
+    else gap=Math.max(1,Math.round(avg*(0.5+Math.random())));  /* varies 50%-150% of average, so count is approximate */
+    cur.setMinutes(cur.getMinutes()+gap);
+  }
+  return out;
+}
+function readSettings(){
+  if(selectedPairs.size<1){showNotice('Select at least 1 pair.');return null}
+  return{selected:Array.from(selectedPairs),mode:$('mode-select').value,windowMin:+$('window-select').value,countSel:$('count-select').value,start:getStart()};
+}
+const sigText=s=>s.pair+' ➪ '+hhmm(s.time)+' '+s.dir;
+function sigEl(s,extra){
+  const d=document.createElement('div');d.className='sig '+s.dir+(extra||'');
+  d.innerHTML='<span>'+esc(s.pair)+'</span><span class="t">'+hhmm(s.time)+'</span><span class="d">'+s.dir+'</span>';
+  d.dataset.text=sigText(s);return d;
+}
+
+/* ---------- generator (rate limit kept from original) ---------- */
+function sharkCountdown(until){
+  clearInterval(window._rlTimer);
+  const tick=()=>{const left=Math.ceil((until-Date.now())/1000);if(left<=0){clearInterval(window._rlTimer);return}showNotice('Try again after '+left+' seconds. The server is busy')};
+  tick();window._rlTimer=setInterval(tick,1000);
+}
+function generateTrades(){
+  if(window._sharkBusy)return;
+  if(window._sharkCool&&Date.now()<window._sharkCool){sharkCountdown(window._sharkCool);return}
+  const st=readSettings();if(!st)return;
+  const rlKey='shark_gen_'+st.mode,rlNow=Date.now();let rl=[];
+  try{rl=JSON.parse(localStorage.getItem(rlKey)||'[]')}catch(e){rl=window['_rl_'+st.mode]||[]}
+  rl=rl.filter(t=>typeof t==='number'&&rlNow-t<60000);
+  if(rl.length>=2){sharkCountdown(Math.min.apply(null,rl)+60000);return}
+  rl.push(rlNow);window['_rl_'+st.mode]=rl;try{localStorage.setItem(rlKey,JSON.stringify(rl))}catch(e){}
+  window._sharkBusy=true;
+  const sp=$('loading-spinner'),box=$('trades');box.innerHTML='';$('gen-meta').innerHTML='';sp.style.display='block';
+  const ms=4000+Math.floor(Math.random()*6001)+10000+Math.floor(Math.random()*5001);
+  const bar=$('loading-bar');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width '+ms+'ms ease-in-out';bar.style.width='100%';
+  const sigs=buildSignals(st.start,st.mode,st.selected,st.windowMin,st.countSel);
+  setTimeout(()=>{
+    sp.style.display='none';
+    sigs.forEach(s=>box.appendChild(sigEl(s)));
+    $('gen-meta').innerHTML='<span>Trades: <b>'+sigs.length+'</b></span><span>Pairs: <b>'+st.selected.length+'</b></span><span>Window: <b>'+hhmm(st.start)+' → '+hhmm(new Date(st.start.getTime()+st.windowMin*60000))+'</b></span><span><b>Random simulation</b></span>';
+    window._sharkBusy=false;window._sharkCool=Date.now()+60000;
+  },ms);
+}
+function copyTrades(){
+  const items=Array.from($('trades').children).map(d=>d.dataset.text);
+  if(!items.length){showNotice('Nothing to copy yet.');return}
+  const txt=items.join('\n')+'\n\n[Random simulation - not market analysis or advice]';
+  navigator.clipboard.writeText(txt).then(()=>showNotice('Signals copied successfully!')).catch(()=>showNotice('Error copying signals.'));
+}
+
+/* ---------- Live Signals ---------- */
+let live={timer:null,sigs:[],shown:0};
+function startLive(){
+  const st=readSettings();if(!st)return;
+  stopLive(true);
+  const start=$('start-time').value?st.start:new Date(Date.now()+60000);
+  start.setSeconds(0,0);
+  live.sigs=buildSignals(start,st.mode,st.selected,st.windowMin,st.countSel);
+  live.shown=0;$('live-feed').innerHTML='';$('live-total').textContent=live.sigs.length;$('live-shown').textContent=0;
+  $('live-start').disabled=true;$('live-stop').disabled=false;
+  live.timer=setInterval(liveTick,1000);liveTick();
+  showNotice('Live started. Signals appear at their scheduled minute.');
+}
+function liveTick(){
+  const now=new Date();$('live-clock').textContent=now.toTimeString().slice(0,8);
+  while(live.shown<live.sigs.length&&live.sigs[live.shown].time<=now){
+    const s=live.sigs[live.shown++];const el=sigEl(s);
+    const feed=$('live-feed');feed.insertBefore(el,feed.firstChild);
+    $('live-shown').textContent=live.shown;
+  }
+  const nx=live.sigs[live.shown];
+  if(nx){const sec=Math.max(0,Math.round((nx.time-now)/1000));$('live-next').textContent=hhmm(nx.time)+' (in '+Math.floor(sec/60)+'m '+(sec%60)+'s)'}
+  else{$('live-next').textContent='done';if(live.sigs.length)stopLive(false,true)}
+}
+function stopLive(silent,finished){
+  clearInterval(live.timer);live.timer=null;
+  $('live-start').disabled=false;$('live-stop').disabled=true;
+  if(!silent&&!finished)showNotice('Live stopped.');
+}
+
+/* ---------- random simulation (NOT a market backtest) ---------- */
+function runSim(){
+  const st=readSettings();if(!st)return;
+  const sessions=+$('sim-sessions').value,payout=Math.min(100,Math.max(50,+$('sim-payout').value||85))/100;
+  let total=0,wins=0,pnl=0,worst=0,peak=0,list=$('sim-list');list.innerHTML='';
+  for(let i=0;i<sessions;i++){
+    const sigs=buildSignals(st.start,st.mode,st.selected,st.windowMin,st.countSel);
+    sigs.forEach(s=>{total++;const win=Math.random()<0.5;if(win){wins++;pnl+=payout}else pnl-=1;peak=Math.max(peak,pnl);worst=Math.min(worst,pnl-peak)});
+    if(i<5){
+      const d=document.createElement('div');d.className='sig';
+      d.innerHTML='<span>Session '+(i+1)+'</span><span class="t">'+sigs.length+' trades</span><span class="d">random</span>';list.appendChild(d);
+    }
+  }
+  $('sim-stats').innerHTML='<div><b>'+total+'</b>simulated trades</div><div><b>'+(total?(wins/total*100).toFixed(1):0)+'%</b>win rate (coin flip)</div><div><b>'+pnl.toFixed(1)+'</b>net units (1 unit/trade)</div><div><b>'+worst.toFixed(1)+'</b>max drawdown</div>';
+  showNotice('Random simulation done. Not real performance.');
+}
+
+/* tabs */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+b.dataset.tab));
+});
+
+// ===== SHARK key gate (client-side) =====
+        (function(){
+            const KEY_SECRET_B64 = "TXlLaW5nU2lnbmFsc1NlY3JldDEyMw==";
+            const SECRET = atob(KEY_SECRET_B64);
+            function sha256(msg){
+              const b = new TextEncoder().encode(msg), l = b.length;
+              const primes = [];
+              for (let n = 2; primes.length < 64; n++) if (primes.every(p => n % p)) primes.push(n);
+              const frac = x => Math.floor((x - Math.floor(x)) * 4294967296);
+              const K = primes.map(p => frac(Math.cbrt(p)));
+              let H = primes.slice(0, 8).map(p => frac(Math.sqrt(p)));
+              const padLen = ((l + 9 + 63) >> 6) << 6;
+              const m = new Uint8Array(padLen); m.set(b); m[l] = 0x80;
+              const dv = new DataView(m.buffer);
+              dv.setUint32(padLen - 8, Math.floor(l * 8 / 4294967296));
+              dv.setUint32(padLen - 4, (l * 8) >>> 0);
+              const w = new Uint32Array(64);
+              const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+              for (let o = 0; o < padLen; o += 64) {
+                for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+                for (let i = 16; i < 64; i++) {
+                  const s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >>> 3);
+                  const s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >>> 10);
+                  w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+                }
+                let [a, bb, c, d, e, f, g, h] = H;
+                for (let i = 0; i < 64; i++) {
+                  const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+                  const ch = (e & f) ^ (~e & g);
+                  const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+                  const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+                  const mj = (a & bb) ^ (a & c) ^ (bb & c);
+                  const t2 = (S0 + mj) >>> 0;
+                  h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = bb; bb = a; a = (t1 + t2) >>> 0;
+                }
+                H = H.map((v, i) => (v + [a, bb, c, d, e, f, g, h][i]) >>> 0);
+              }
+              return H.map(v => v.toString(16).padStart(8, "0")).join("");
+            }
+            function normKey(s){ return String(s).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]+/g,'').trim().replace(/[\uFF1A\uFE55\u0589\u02D0]/g,':').replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)}).replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0)}); }
+            function checkKey(text){
+              const m = /^(.+)::(\d{10,16})::([0-9a-f]{64})$/i.exec(normKey(text));
+              if (!m) return { state: "format" };
+              if (sha256(m[1] + "::" + m[2] + "::" + SECRET) !== m[3].toLowerCase()) return { state: "sig" };
+              const expMs = Number(m[2]);
+              return { state: Date.now() > expMs ? "expired" : "valid", expMs };
+            }
+            const overlay = document.getElementById('shark-gate-overlay');
+            const input = document.getElementById('sg-key');
+            const btn = document.getElementById('sg-btn');
+            const err = document.getElementById('sg-error');
+            const STORE = 'shark_gate_key';
+            const MSG_BAD = 'الكود غير صحيح';
+            const MSG_EXP = 'انتهت صلاحية الكود — تواصل مع الدعم للحصول على كود جديد';
+            function unlock(){ overlay.style.display = 'none'; }
+            function fail(msg){ err.textContent = msg; localStorage.removeItem(STORE); }
+            function tryKey(text){
+              const r = checkKey(text);
+              if (r.state === 'valid'){ localStorage.setItem(STORE, text.trim()); unlock(); }
+              else if (r.state === 'expired'){ fail(MSG_EXP); }
+              else { fail(MSG_BAD); }
+            }
+            btn.addEventListener('click', () => tryKey(input.value));
+            input.addEventListener('keydown', e => { if (e.key === 'Enter') tryKey(input.value); });
+            const saved = localStorage.getItem(STORE);
+            if (saved){
+              const r = checkKey(saved);
+              if (r.state === 'valid'){ unlock(); }
+              else if (r.state === 'expired'){ fail(MSG_EXP); }
+              else { localStorage.removeItem(STORE); }
+            }
+        })();
+        // ===== end gate =====
+
+renderPairs();
+</script>
+</body>
+</html>
