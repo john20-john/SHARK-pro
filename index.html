@@ -158,16 +158,14 @@ footer strong{color:#f5cba7}
 <div class="field"><label>Start time</label><input type="time" id="start-time"></div>
 <div class="field"><label>Window</label>
 <select id="window-select"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="180">3 hours</option></select></div>
-<div class="field"><label>Approx. number of trades</label>
-<select id="count-select"><option value="auto" selected>Auto (original pace)</option><option value="5">About 5</option><option value="10">About 10</option><option value="15">About 15</option><option value="20">About 20</option><option value="30">About 30</option><option value="50">About 50</option></select></div>
 </div>
-<p class="hint">"About N" is a target, not an exact figure. The real count varies a little around it, like a natural session. Start time empty = now.</p>
+</div>
+<p class="hint">Start time empty = now.</p>
 </div>
 
 <div class="tabs">
 <button class="tab active" data-tab="gen">Generator</button>
 <button class="tab" data-tab="live"><span class="live-dot"></span>Live Signals</button>
-<button class="tab" data-tab="sim">Random Simulation</button>
 </div>
 
 <div id="panel-gen" class="panel active">
@@ -182,27 +180,14 @@ footer strong{color:#f5cba7}
 
 <div id="panel-live" class="panel">
 <div class="card">
-<div class="disc">Live Signals shows each simulated signal at its scheduled minute by your device clock. The signals are random, not market analysis.</div>
+<div class="disc">Live Signals reveals each simulated signal only at its scheduled minute by your device clock; upcoming signals are not shown in advance. The signals are random, not market analysis.</div>
 <button id="live-start" onclick="startLive()">Start Live</button>
 <button id="live-stop" class="ghost" onclick="stopLive()" disabled>Stop</button>
-<div class="meta"><span>Clock: <b id="live-clock">--:--:--</b></span><span>Next: <b id="live-next">-</b></span><span>Shown: <b id="live-shown">0</b> / <b id="live-total">0</b></span></div>
+<div class="meta"><span>Clock: <b id="live-clock">--:--:--</b></span><span>Next: <b id="live-next">-</b></span><span>Signals found: <b id="live-shown">0</b></span></div>
 <div id="live-feed"></div>
 </div>
 </div>
 
-<div id="panel-sim" class="panel">
-<div class="card">
-<div class="disc"><strong>Random simulation.</strong> Each result below is a coin flip generated on your device. It is not a backtest on market data and says nothing about real performance.</div>
-<div class="row">
-<div class="field"><label>Simulated sessions</label><select id="sim-sessions"><option>10</option><option selected>50</option><option>100</option><option>500</option></select></div>
-<div class="field"><label>Payout %</label><input id="sim-payout" type="number" value="85" min="50" max="100"></div>
-<button onclick="runSim()" style="margin-bottom:0">Run random simulation</button>
-</div>
-<div class="stat" id="sim-stats"></div>
-<div id="sim-list"></div>
-</div>
-</div>
-</div>
 
 <footer>
 <strong>Random simulation.</strong> Signals here are generated randomly and are not based on market data, analysis or any tested strategy. Not financial advice. Trading, especially binary options, can lose all of your money.
@@ -288,7 +273,7 @@ function buildSignals(start,mode,selected,windowMin,countSel){
 }
 function readSettings(){
   if(selectedPairs.size<1){showNotice('Select at least 1 pair.');return null}
-  return{selected:Array.from(selectedPairs),mode:$('mode-select').value,windowMin:+$('window-select').value,countSel:$('count-select').value,start:getStart()};
+  return{selected:Array.from(selectedPairs),mode:$('mode-select').value,windowMin:+$('window-select').value,countSel:'auto',start:getStart()};
 }
 const sigText=s=>s.pair+' ➪ '+hhmm(s.time)+' '+s.dir;
 function sigEl(s,extra){
@@ -339,7 +324,7 @@ function startLive(){
   const start=$('start-time').value?st.start:new Date(Date.now()+60000);
   start.setSeconds(0,0);
   live.sigs=buildSignals(start,st.mode,st.selected,st.windowMin,st.countSel);
-  live.shown=0;$('live-feed').innerHTML='';$('live-total').textContent=live.sigs.length;$('live-shown').textContent=0;
+  live.shown=0;$('live-feed').innerHTML='';$('live-shown').textContent=0;
   $('live-start').disabled=true;$('live-stop').disabled=false;
   live.timer=setInterval(liveTick,1000);liveTick();
   showNotice('Live started. Signals appear at their scheduled minute.');
@@ -352,30 +337,13 @@ function liveTick(){
     $('live-shown').textContent=live.shown;
   }
   const nx=live.sigs[live.shown];
-  if(nx){const sec=Math.max(0,Math.round((nx.time-now)/1000));$('live-next').textContent=hhmm(nx.time)+' (in '+Math.floor(sec/60)+'m '+(sec%60)+'s)'}
+  if(nx){const sec=Math.max(0,Math.round((nx.time-now)/1000));$('live-next').textContent='Next signal at '+hhmm(nx.time)}
   else{$('live-next').textContent='done';if(live.sigs.length)stopLive(false,true)}
 }
 function stopLive(silent,finished){
   clearInterval(live.timer);live.timer=null;
   $('live-start').disabled=false;$('live-stop').disabled=true;
   if(!silent&&!finished)showNotice('Live stopped.');
-}
-
-/* ---------- random simulation (NOT a market backtest) ---------- */
-function runSim(){
-  const st=readSettings();if(!st)return;
-  const sessions=+$('sim-sessions').value,payout=Math.min(100,Math.max(50,+$('sim-payout').value||85))/100;
-  let total=0,wins=0,pnl=0,worst=0,peak=0,list=$('sim-list');list.innerHTML='';
-  for(let i=0;i<sessions;i++){
-    const sigs=buildSignals(st.start,st.mode,st.selected,st.windowMin,st.countSel);
-    sigs.forEach(s=>{total++;const win=Math.random()<0.5;if(win){wins++;pnl+=payout}else pnl-=1;peak=Math.max(peak,pnl);worst=Math.min(worst,pnl-peak)});
-    if(i<5){
-      const d=document.createElement('div');d.className='sig';
-      d.innerHTML='<span>Session '+(i+1)+'</span><span class="t">'+sigs.length+' trades</span><span class="d">random</span>';list.appendChild(d);
-    }
-  }
-  $('sim-stats').innerHTML='<div><b>'+total+'</b>simulated trades</div><div><b>'+(total?(wins/total*100).toFixed(1):0)+'%</b>win rate (coin flip)</div><div><b>'+pnl.toFixed(1)+'</b>net units (1 unit/trade)</div><div><b>'+worst.toFixed(1)+'</b>max drawdown</div>';
-  showNotice('Random simulation done. Not real performance.');
 }
 
 /* tabs */
